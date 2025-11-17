@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using ParkingManagementSystem.Abstractions;
+using ParkingManagementSystem.Extensions;
 using ParkingManagementSystem.Models;
 
 namespace ParkingManagementSystem.Implementations
@@ -20,10 +21,13 @@ namespace ParkingManagementSystem.Implementations
 
         public async Task<string> BookParkingAsync(string plateNumber, Guid siteId, DateTime from, DateTime to, string cardNumber)
         {
+            from = from.NormalizeToUTC();
+            to = to.NormalizeToUTC();
+
             ValidateBooking(plateNumber, siteId, from, to);
 
             Tariff? tariff = GetTariff(siteId);
-            var amount = tariff?.Calculate(TimeOnly.FromDateTime(from), TimeOnly.FromDateTime(to)) ?? 0m;
+            decimal amount = tariff?.Calculate(TimeOnly.FromDateTime(from), TimeOnly.FromDateTime(to)) ?? 0m;
             Site site = tariff?.Site ?? _database.GetSites(s => s.Id == siteId).First();
 
             if(amount > 0)
@@ -42,6 +46,21 @@ namespace ParkingManagementSystem.Implementations
             return ticket.Id.ToString();
         }
 
+        /*
+        * this method is used to extend booking
+        * when user tries to extend their parking, they provide
+        * their current ticket ID to extend parking by creating a new ticket
+        * if wrong ticket ID provided, throw exception
+        */
+        public async Task<string> ExtendBookingAsync(Guid ticketId, DateTime newTo, decimal additionalPrice)
+        {
+            Ticket ticket = _database.GetTickets(t => t.Id == ticketId).FirstOrDefault() ??
+                throw new Exception("Wrong ticket Id. Cannot extend parking booking.");
+            Ticket newExtendedTicket = ticket.Extend(newTo.NormalizeToUTC(), additionalPrice);
+            await _database.SaveTicket(newExtendedTicket);
+            return newExtendedTicket.Id.ToString();
+        }
+
         /// <summary>
         /// Validates the booking details
         /// </summary>
@@ -51,20 +70,28 @@ namespace ParkingManagementSystem.Implementations
         /// <param name="to"></param>
         private void ValidateBooking(string plateNumber, Guid siteId, DateTime from, DateTime to)
         {
-            if (string.IsNullOrEmpty(plateNumber.Trim()))
-                throw new Exception("Plate number cannot be null or empty.");
-
-            if (_database.GetSites(s => s.Id == siteId).FirstOrDefault() == null)
-                throw new Exception("Site does not exist.");
-
             if (to <= from)
                 throw new Exception("To cannot be earlier than or equal to From.");
 
+            if (from < DateTime.UtcNow)
+                throw new Exception("Cannot create a booking for a time in the past.");
+
+            TimeSpan duration = to - from;
+            if (duration >= TimeSpan.FromHours(24))
+                throw new Exception("Cannot park for 24 hours or more.");
+            
+            if (_database.GetSites(s => s.Id == siteId).FirstOrDefault() == null)
+                throw new Exception("Site does not exist.");
+            
+            if (string.IsNullOrWhiteSpace(plateNumber))
+                throw new Exception("Plate number cannot be null, empty, or blank."); // blank string contains only whitespaces
+
+            // check if exist a ticket with overlapping times for the same car at the same site
             Func<Ticket, bool> predicate = t => t.PlateNumber.Equals(plateNumber) &&
-                                            t.From < to && t.To > from &&
-                                            t.Site.Id == siteId;
+                                                t.Site.Id == siteId &&
+                                                t.From < to && t.To > from;
             if (_database.GetTickets(predicate).Any())
-                throw new Exception("A ticket already exist in an overlapping time");
+                throw new Exception("A ticket already exist in an overlapping time at the same site");
         }
 
         private Tariff? GetTariff(Guid siteId)

@@ -1,4 +1,5 @@
 ﻿using ParkingManagementSystem.Exceptions;
+using ParkingManagementSystem.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,13 +10,14 @@ namespace ParkingManagementSystem.Models
 {
     internal class Ticket
     {
+        private readonly static TimeSpan GRACE_PERIOD = TimeSpan.FromMinutes(10);
         public Ticket(Guid id, string plateNumber, Site site, DateTime from, DateTime to, decimal price, bool isExtend, Tariff? tariff)
         {
             Id = id;
             PlateNumber = plateNumber;
             Site = site;
-            From = from;
-            To = to;
+            From = from.NormalizeToUTC();
+            To = to.NormalizeToUTC();
             Price = price;
             IsExtend = isExtend;
             Tariff = tariff;
@@ -37,9 +39,9 @@ namespace ParkingManagementSystem.Models
         public Ticket Extend(DateTime newTo, decimal additionalPrice)
         {
             if (!IsExtendable(newTo))
-                throw new NonExtendableTicketException("Cannot extend for another period of time.");
+                throw new NonExtendableTicketException("Cannot extend. Old ticket expired.");
 
-            return new Ticket(this.Id, this.PlateNumber, this.Site, this.To, newTo, additionalPrice, true, Tariff);
+            return new Ticket(this.Id, this.PlateNumber, this.Site, this.To, newTo, additionalPrice, true, this.Tariff);
         }
 
         /// <summary>
@@ -48,11 +50,11 @@ namespace ParkingManagementSystem.Models
         /// <returns></returns>
         public bool IsExtendable(DateTime newTo)
         {
-            if (newTo <= To)
+            if (newTo.NormalizeToUTC() <= To)
                 return false;
 
             DateTime currentTime = DateTime.UtcNow;
-            if (currentTime < From || currentTime > To.AddMinutes(10)) // 10 mintues grace period
+            if (currentTime < From || currentTime > To.Add(GRACE_PERIOD)) // 10 mintues grace period
                 return false;
 
             return true;

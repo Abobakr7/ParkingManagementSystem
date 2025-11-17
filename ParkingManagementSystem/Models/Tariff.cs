@@ -25,11 +25,12 @@ namespace ParkingManagementSystem.Models
         {
             TimeSpan duration = to - from;
 
-            if (duration < TimeSpan.Zero)   // check for edge case: from=23:00 today --- to=01:00 tomorrow (after midnight)
+            // check for edge case: from=23:00 today --- to=01:00 tomorrow (after midnight)
+            //  to   - from  = duration
+            // 01:00 - 23:00 = -22:00 (wrong)
+            // add 24 hours to correct duration -22:00 + 24:00 = 02:00 (correct)
+            if (duration < TimeSpan.Zero)
                 duration += TimeSpan.FromHours(24);
-
-            if (duration >= TimeSpan.FromHours(24))
-                throw new Exception("Cannot park for 24 hours or more.");
 
             // charge for first hour
             decimal tariff = FirstHour;

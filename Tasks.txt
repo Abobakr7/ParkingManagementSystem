@@ -3,11 +3,11 @@ Tasks
 1-make all DateTime UTC time . (10 %)
 
 2-user can extend the Ticket before it expires  or in its graceperiod .the gracePeriod is 10 minutes after the ticket expiration time .
-implement the method 'IsExtendable' and check it in case of Extending. (10%) DONE
+implement the method 'IsExtendable' and check it in case of Extending. (10%)
 
 3-we need to persist the Site that the Ticket is issued from .
 u need persist siteId,Long,Lat and link it to Ticket entity .
-the site is mandatory when issuing a ticket . (15%) DONE
+the site is mandatory when issuing a ticket . (15%)
 
 we calculate ticket price based on tariff .tariff is defined by siteId and price for the first hour  and
 price for next hours .not all ticket should calculated based on tariff .
@@ -16,7 +16,7 @@ examble )
 if we have a tariff for siteId =1 with first hour price = 5$ and next hours price = 3$ .
 and want to book from 10:00 to 13:00 (3 hours) the price will be 5$ + 3$ + 3$ = 11$ .
 
-4-implement calculate tariff method to calculate the ticket price based on the site tariff and the ticket duration .(10%) DONE
+4-implement calculate tariff method to calculate the ticket price based on the site tariff and the ticket duration .(10%)
 5-persist tariffId in the Ticket entity to know which tariff was used to calculate the ticket price .(20%)
 
 5-the from should be less than to datetime when issuing a ticket .
