@@ -70,6 +70,19 @@ namespace ParkingManagementSystem.Implementations
         /// <param name="to"></param>
         private void ValidateBooking(string plateNumber, Guid siteId, DateTime from, DateTime to)
         {
+            ValidateDateTimeConstraint(from, to);
+            ValidateSiteConstraint(siteId);
+            ValidatePlateNumberConstraint(plateNumber);
+            ValidateTicketConflictConstraint(plateNumber, siteId, from, to);
+        }
+
+        private Tariff? GetTariff(Guid siteId)
+        {
+            return _database.GetTariffs(null).FirstOrDefault(t => t.Site.Id == siteId);
+        }
+
+        private void ValidateDateTimeConstraint(DateTime from, DateTime to)
+        {
             if (to <= from)
                 throw new Exception("To cannot be earlier than or equal to From.");
 
@@ -79,13 +92,22 @@ namespace ParkingManagementSystem.Implementations
             TimeSpan duration = to - from;
             if (duration >= TimeSpan.FromHours(24))
                 throw new Exception("Cannot park for 24 hours or more.");
-            
+        }
+
+        private void ValidateSiteConstraint(Guid siteId)
+        {
             if (_database.GetSites(s => s.Id == siteId).FirstOrDefault() == null)
                 throw new Exception("Site does not exist.");
-            
+        }
+
+        private void ValidatePlateNumberConstraint(string plateNumber)
+        {
             if (string.IsNullOrWhiteSpace(plateNumber))
                 throw new Exception("Plate number cannot be null, empty, or blank."); // blank string contains only whitespaces
+        }
 
+        private void ValidateTicketConflictConstraint(string plateNumber, Guid siteId, DateTime from, DateTime to)
+        {
             // check if exist a ticket with overlapping times for the same car at the same site
             Func<Ticket, bool> predicate = t => t.PlateNumber.Equals(plateNumber) &&
                                                 t.Site.Id == siteId &&
@@ -93,11 +115,5 @@ namespace ParkingManagementSystem.Implementations
             if (_database.GetTickets(predicate).Any())
                 throw new Exception("A ticket already exist in an overlapping time at the same site");
         }
-
-        private Tariff? GetTariff(Guid siteId)
-        {
-            return _database.GetTariffs(null).FirstOrDefault(t => t.Site.Id == siteId);
-        }
-
     }
 }
