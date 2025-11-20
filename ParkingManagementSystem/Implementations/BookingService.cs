@@ -53,10 +53,18 @@ namespace ParkingManagementSystem.Implementations
         * their current ticket ID to extend parking by creating a new ticket
         * if wrong ticket ID provided, throw exception
         */
-        public async Task<string> ExtendBookingAsync(Guid ticketId, DateTime newTo, decimal additionalPrice)
+        public async Task<string> ExtendBookingAsync(Guid ticketId, DateTime newTo, decimal additionalPrice, string cardNumber)
         {
             Ticket ticket = _database.GetTickets(t => t.Id == ticketId).FirstOrDefault() ??
                 throw new Exception("Wrong ticket Id. Cannot extend parking booking.");
+
+            if (additionalPrice > 0)
+            {
+                var paymentResult = await _paymentService.ProcessPaymentAsync(cardNumber, additionalPrice);
+                if (!paymentResult.IsSuccessful)
+                    throw new Exception("Payment failed. Booking cannot be completed");
+            }
+
             Ticket newExtendedTicket = ticket.Extend(newTo.NormalizeToUTC(), additionalPrice);
             await _database.SaveTicket(newExtendedTicket);
             return newExtendedTicket.Id.ToString();
