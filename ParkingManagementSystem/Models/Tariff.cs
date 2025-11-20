@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace ParkingManagementSystem.Models
 {
-    internal class Tariff
+    public class Tariff
     {
         public Tariff(Guid id, Site site, decimal firstHour, decimal additionalHour)
         {

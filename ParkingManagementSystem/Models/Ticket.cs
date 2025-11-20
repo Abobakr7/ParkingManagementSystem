@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace ParkingManagementSystem.Models
 {
-    internal class Ticket
+    public class Ticket
     {
         private readonly static TimeSpan GRACE_PERIOD = TimeSpan.FromMinutes(10);
         public Ticket(Guid id, string plateNumber, Site site, DateTime from, DateTime to, decimal price, bool isExtend, Tariff? tariff)

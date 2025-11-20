@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace ParkingManagementSystem.Models
 {
-    internal class Site
+    public class Site
     {
         public Site(Guid id, string name, string lat, string @long)
         {
