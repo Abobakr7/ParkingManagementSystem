@@ -11,16 +11,16 @@ namespace ParkingManagementSystem.Models
     public class Ticket
     {
         private readonly static TimeSpan GRACE_PERIOD = TimeSpan.FromMinutes(10);
-        public Ticket(Guid id, string plateNumber, Site site, DateTime from, DateTime to, decimal price, bool isExtend, Tariff? tariff)
+        public Ticket(Guid id, string plateNumber, Guid siteId, DateTime from, DateTime to, decimal price, bool isExtend, Guid? tariffId)
         {
             Id = id;
             PlateNumber = plateNumber;
-            Site = site;
+            SiteId = siteId;
             From = from.NormalizeToUTC();
             To = to.NormalizeToUTC();
             Price = price;
             IsExtend = isExtend;
-            Tariff = tariff;
+            TariffId = tariffId;
         }
 
         public Guid Id { get;private set; }
@@ -29,19 +29,25 @@ namespace ParkingManagementSystem.Models
         public DateTime To { get; private set; }
         public decimal Price { get; private set; }
         public bool IsExtend { get;private set; }
+
+        // foriegn keys
+        public Guid SiteId { get; private set; }
+        public Guid? TariffId { get; private set; }
+        
+        // navigation properties
         public Site Site { get; private set; }
         public Tariff? Tariff { get; private set; }
 
-        public static Ticket Create(string plateNumber, Site site, DateTime from, DateTime to, decimal price, Tariff? tariff)
+        public static Ticket Create(string plateNumber, Guid siteId, DateTime from, DateTime to, decimal price, Guid? tariffId)
         {
-            return new Ticket(Guid.NewGuid(), plateNumber, site, from, to, price, false, tariff);
+            return new Ticket(Guid.NewGuid(), plateNumber, siteId, from, to, price, false, tariffId);
         }
         public Ticket Extend(DateTime newTo, decimal additionalPrice)
         {
             if (!IsExtendable(newTo))
                 throw new NonExtendableTicketException("Cannot extend. Old ticket expired.");
 
-            return new Ticket(this.Id, this.PlateNumber, this.Site, this.To, newTo, additionalPrice, true, this.Tariff);
+            return new Ticket(this.Id, this.PlateNumber, this.SiteId, this.To, newTo, additionalPrice, true, this.TariffId);
         }
 
         /// <summary>

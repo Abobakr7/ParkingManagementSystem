@@ -39,7 +39,7 @@ namespace ParkingManagementSystem.Implementations
                 }
             }
             
-            var ticket=Ticket.Create(plateNumber, site, from, to, amount, tariff);
+            var ticket=Ticket.Create(plateNumber, site.Id, from, to, amount, tariff?.Id);
 
             await _database.SaveTicket(ticket);
 

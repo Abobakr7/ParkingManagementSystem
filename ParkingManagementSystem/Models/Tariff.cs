@@ -8,18 +8,19 @@ namespace ParkingManagementSystem.Models
 {
     public class Tariff
     {
-        public Tariff(Guid id, Site site, decimal firstHour, decimal additionalHour)
+        public Tariff(Guid id, Guid siteId, decimal firstHour, decimal additionalHour)
         {
             Id = id;
-            Site = site;
+            SiteId = siteId;
             FirstHour = firstHour;
             AdditionalHour = additionalHour;
         }
 
         public Guid Id { get; private set; }
-        public Site Site { get; private set; }
         public decimal FirstHour { get; private set; }
         public decimal AdditionalHour { get; private set; }
+        public Guid SiteId { get; private set; }    // foreign key
+        public Site Site { get; private set; }      // navigation property
 
         public decimal Calculate(TimeOnly from, TimeOnly to)
         {
