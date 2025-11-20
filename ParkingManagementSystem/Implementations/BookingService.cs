@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using ParkingManagementSystem.Abstractions;
+using ParkingManagementSystem.Exceptions;
 using ParkingManagementSystem.Extensions;
 using ParkingManagementSystem.Models;
 
@@ -84,26 +85,26 @@ namespace ParkingManagementSystem.Implementations
         private void ValidateDateTimeConstraint(DateTime from, DateTime to)
         {
             if (to <= from)
-                throw new Exception("To cannot be earlier than or equal to From.");
+                throw new InvalidDateTimeException("To cannot be earlier than or equal to From.");
 
             if (from < DateTime.UtcNow)
-                throw new Exception("Cannot create a booking for a time in the past.");
+                throw new InvalidDateTimeException("Cannot create a booking for a time in the past.");
 
             TimeSpan duration = to - from;
             if (duration >= TimeSpan.FromHours(24))
-                throw new Exception("Cannot park for 24 hours or more.");
+                throw new InvalidDateTimeException("Cannot park for 24 hours or more.");
         }
 
         private void ValidateSiteConstraint(Guid siteId)
         {
             if (_database.GetSites(s => s.Id == siteId).FirstOrDefault() == null)
-                throw new Exception("Site does not exist.");
+                throw new InvalidSiteException("Site does not exist.");
         }
 
         private void ValidatePlateNumberConstraint(string plateNumber)
         {
             if (string.IsNullOrWhiteSpace(plateNumber))
-                throw new Exception("Plate number cannot be null, empty, or blank."); // blank string contains only whitespaces
+                throw new InvalidPlateNumberException("Plate number cannot be null, empty, or blank."); // blank string contains only whitespaces
         }
 
         private void ValidateTicketConflictConstraint(string plateNumber, Guid siteId, DateTime from, DateTime to)
@@ -113,7 +114,7 @@ namespace ParkingManagementSystem.Implementations
                                                 t.Site.Id == siteId &&
                                                 t.From < to && t.To > from;
             if (_database.GetTickets(predicate).Any())
-                throw new Exception("A ticket already exist in an overlapping time at the same site");
+                throw new TicketTimeConflictException("A ticket already exist in an overlapping time at the same site");
         }
     }
 }
